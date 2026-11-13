@@ -158,7 +158,6 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-    if (saveTimer) clearTimeout(saveTimer)
     cleanupResizeListeners()
     editor.value?.destroy()
 })
@@ -273,7 +272,7 @@ async function tryDecrypt() {
 }
 
 async function hideContent() {
-    // 先写入加密结果，避免在防抖计时结束前隐藏导致内容被清空。
+    // 先等待加密结果写回，再隐藏明文。
     do {
         if (!await flushContentSave()) return
     } while (pendingContent !== null)
@@ -288,7 +287,6 @@ function copyContent() {
     }
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | undefined
 let pendingContent: string | null = null
 let saveQueue = Promise.resolve(true)
 let contentRevision = 0
@@ -298,16 +296,12 @@ function handleContentChange() {
     if (!vaultStore.state.isUnlocked) return
     if (!isRevealed.value) return // Don't save if block is locked/locking
 
-    if (saveTimer) clearTimeout(saveTimer)
-
     pendingContent = JSON.stringify(editor.value?.getJSON())
     contentRevision++
-    saveTimer = setTimeout(() => { void flushContentSave() }, 500)
+    void flushContentSave()
 }
 
 function flushContentSave(): Promise<boolean> {
-    if (saveTimer) clearTimeout(saveTimer)
-    saveTimer = undefined
     const content = pendingContent
     if (content === null) return saveQueue
     const revision = contentRevision

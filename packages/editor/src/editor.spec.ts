@@ -113,6 +113,8 @@ describe('Nokuo editor', () => {
     const innerEditor = (wrapper.vm as any).$?.setupState.editor
     expect(innerEditor).toBeDefined()
     innerEditor.commands.insertContent('very secret')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(adapter.encrypt).toHaveBeenCalledWith(expect.stringContaining('very secret'), expect.any(Uint8Array))
     await wrapper.find('button[title="editor.secret.hide"]').trigger('click')
     await Promise.resolve()
     expect(adapter.getBlockKey).toHaveBeenCalledWith('block-1', 'doc-1')
@@ -121,5 +123,30 @@ describe('Nokuo editor', () => {
     expect(JSON.stringify(updateAttributes.mock.calls)).not.toContain('very secret')
     wrapper.unmount()
     vi.useRealTimers()
+  })
+
+  it('keeps secret text visible when encryption fails', async () => {
+    const adapter = vault()
+    vi.mocked(adapter.encrypt).mockRejectedValue(new Error('encryption failed'))
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = mount(SecretBlock, {
+      attachTo: document.body,
+      props: {
+        node: { attrs: { id: 'block-1', docId: 'doc-1' } },
+        editor: { isEditable: true, storage: { nokuoVault: { adapter } } },
+        updateAttributes: vi.fn(), selected: false, extension: {}, getPos: vi.fn(),
+        decorations: [], innerDecorations: {}, view: {}, HTMLAttributes: {}, deleteNode: vi.fn(),
+      } as any,
+      global: { plugins: [i18n()], provide: { onDragStart: () => {}, decorationClasses: '' } },
+    })
+    await nextTick()
+    const innerEditor = (wrapper.vm as any).$?.setupState.editor
+    innerEditor.commands.insertContent('unsaved secret')
+    await vi.waitFor(() => expect(wrapper.find('[role=alert]').exists()).toBe(true))
+    await wrapper.find('button[title="editor.secret.hide"]').trigger('click')
+    expect(innerEditor.getText()).toBe('unsaved secret')
+    expect(wrapper.find('.revealed-content').exists()).toBe(true)
+    wrapper.unmount()
+    errorLog.mockRestore()
   })
 })
