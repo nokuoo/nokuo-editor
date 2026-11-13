@@ -1,0 +1,5 @@
+export { default as TiptapEditor } from './components/TiptapEditor.vue'
+export { createNokuoEditor, parseEditorContent } from './editor'
+export type { NokuoEditorOptions } from './editor'
+export { getNokuoExtensions } from './extensions'
+export type { VaultAdapter, EncryptedData } from './vault'

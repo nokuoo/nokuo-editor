@@ -1,0 +1,14 @@
+{
+  "name": "playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@nokuo/editor": "workspace:*",
+    "vue": "^3.3.8",
+    "vue-i18n": "^11.2.7"
+  }
+}
